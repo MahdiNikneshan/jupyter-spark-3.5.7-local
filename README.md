@@ -25,6 +25,15 @@ Then open JupyterLab at http://localhost:8888.
 ## Notes on Jupyter auth
 The Dockerfile intentionally disables the Jupyter token and password because a previous token-enabled version had a bug. Do not re-enable the token in this setup.
 
+## GitHub CLI quick notes
+```bash
+# Login once
+gh auth login
+
+# Create a private repo and push current directory
+gh repo create jupyter-spark-3.5.7-local --private --source . --remote origin --push
+```
+
 ## Files
 - `docker-compose.yaml` defines the Spark master, workers, and Jupyter service.
 - `Dockerfile.jupyter` builds the Jupyter image with Spark + JupyterLab + PySpark.
