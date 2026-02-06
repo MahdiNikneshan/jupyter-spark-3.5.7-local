@@ -11,4 +11,4 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /work
 RUN mkdir -p /work && chmod 777 /work
 
-CMD ["jupyter", "lab",     "--ip=0.0.0.0" , "--port=8888", "--no-browser","--allow-root","--ServerApp.token=","--ServerApp.password=","--ServerApp.allow_origin=*"]
+CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--allow-root", "--ServerApp.allow_origin=*"]
