@@ -2,13 +2,13 @@ FROM spark:3.5.7-scala2.12-java17-python3-ubuntu
 
 USER root
 
-RUN apt-get update && apt-get install -y \
-      python3 python3-pip python-is-python3 \
-    && pip3 install --no-cache-dir \
-      jupyterlab notebook pyspark==3.5.7 \
+# pyspark must match the cluster version exactly.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3-pip \
+    && pip3 install --no-cache-dir "jupyterlab==4.4.*" pyspark==3.5.7 \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /work
-RUN mkdir -p /work && chmod 777 /work
 
-CMD ["jupyter", "lab",     "--ip=0.0.0.0" , "--port=8888", "--no-browser","--allow-root","--ServerApp.token=","--ServerApp.password=","--ServerApp.allow_origin=*"]
+# The login token comes from the JUPYTER_TOKEN environment variable (see .env.example).
+CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--allow-root", "--ServerApp.root_dir=/work"]

@@ -1,40 +1,58 @@
-# Jupyter + Spark 3.5.7 (Local Cluster)
+# Local Spark 3.5.7 cluster with JupyterLab
 
-This project spins up a local Apache Spark 3.5.7 cluster (1 master + 3 workers) and a JupyterLab container preloaded with `pyspark==3.5.7`. The Jupyter container connects to the Spark master so you can run Spark jobs from notebooks.
+A small Spark cluster on your own machine: one master, three workers and JupyterLab, started with Docker Compose.
 
-## What this project does
-- Runs a Spark master and three Spark workers via Docker Compose.
-- Builds a JupyterLab image on top of the Spark base image.
-- Exposes JupyterLab and Spark UIs on localhost.
-- Mounts `./notebooks` into the Jupyter container for persistent work.
+## Why
 
-## Services and ports
-- Spark Master UI: http://localhost:8080
-- Spark Worker 1 UI: http://localhost:8081
-- Spark Worker 2 UI: http://localhost:8082
-- Spark Worker 3 UI: http://localhost:8083
-- JupyterLab: http://localhost:8888
+Spark in local mode runs everything in one process, so it hides problems you meet on a real cluster, such as shuffles between workers or files that executors cannot see. This setup runs a real standalone cluster, with the same Spark version in the notebook and on the workers.
 
-## Quick start
+## Run it
+
+You need Docker with Compose, and about 5 GB of memory for Docker.
+
 ```bash
-docker compose up --build
+cp .env.example .env    # then set JUPYTER_TOKEN
+make up
+make check              # runs a test job on the cluster
 ```
 
-Then open JupyterLab at http://localhost:8888.
+Open http://localhost:8888 and log in with your token. Stop everything with `make down`.
 
-## Notes on Jupyter auth
-The Dockerfile intentionally disables the Jupyter token and password because a previous token-enabled version had a bug. Do not re-enable the token in this setup.
+| Service | Address |
+|---|---|
+| JupyterLab | http://localhost:8888 |
+| Spark master UI | http://localhost:8080 |
+| Worker UIs | http://localhost:8081, 8082, 8083 |
 
-## GitHub CLI quick notes
-```bash
-# Login once
-gh auth login
+## Use it in a notebook
 
-# Create a private repo and push current directory
-gh repo create jupyter-spark-3.5.7-local --private --source . --remote origin --push
+```python
+import os
+from pyspark.sql import SparkSession
+
+spark = (
+    SparkSession.builder
+    .appName("my-notebook")
+    .master(os.environ["SPARK_MASTER"])
+    .getOrCreate()
+)
+spark.range(10).show()
 ```
 
-## Files
-- `docker-compose.yaml` defines the Spark master, workers, and Jupyter service.
-- `Dockerfile.jupyter` builds the Jupyter image with Spark + JupyterLab + PySpark.
-- `notebooks/` is mounted into the Jupyter container.
+The `notebooks/` folder is mounted at `/work` in Jupyter and in every worker, so files you put there can be read by the executors.
+
+One open notebook takes all worker cores by default. Call `spark.stop()` before you start another one, or set `spark.cores.max`.
+
+## Settings
+
+Set the cores and memory per worker in `.env`. To change the number of workers, add or remove a `spark-worker-N` block in `docker-compose.yaml` and give it a free port.
+
+## Limitations
+
+- For local development only. Spark has no authentication here and Jupyter runs as root in its container.
+- Ports are open on localhost only. Do not expose them to a network.
+- All workers share one machine, so it is not useful for performance tests.
+
+## Stack
+
+Apache Spark 3.5.7 (Scala 2.12, Java 17), PySpark, JupyterLab 4, Docker Compose
